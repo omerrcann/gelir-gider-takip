@@ -1,5 +1,9 @@
 # Gelir Gider Takip
 
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://gelir-gider-takip-nvkyxpubalcxjirszymqh4.streamlit.app/)
+
+Uygulamayı kurmadan denemek istersen **[canlı demoya buradan](https://gelir-gider-takip-nvkyxpubalcxjirszymqh4.streamlit.app/)** ulaşabilirsin. Demoda örnek veriler var; ekleyip silebilirsin, değişiklikler sadece sana görünür. Uzun süre kimse girmediyse uygulama uyku modunda olabilir, açılması yarım dakika kadar sürebilir.
+
 Kendi harcamalarımı takip etmek ve öğrendiğim istatistik yöntemlerini gerçek bir problem üzerinde denemek için yaptığım bir Streamlit uygulaması. Uygulamada gelir ve giderleri kaydedip kategorilere ayırabiliyor, bütçe limiti koyabiliyorsun. Ayrıca paranın nereye gittiğini grafiklerle görebiliyorsun.
 
 Basit bir harcama defterinin ötesine geçmek için üç küçük analiz ekledim:
@@ -106,6 +110,6 @@ tests/                 # testler
 
 - Tekrarlayan ödemeleri (abonelikler, faturalar) otomatik tanımak.
 - Mevsimselliği de hesaba katan bir tahmin modeli.
-- Uygulamayı Streamlit Cloud'a yükleyip canlı demo eklemek.
+- Verilerin kalıcı olarak saklanabildiği, kullanıcı girişli bir sürüm.
 
 **Kullandıklarım:** Python, Streamlit, SQLite, Pandas, NumPy, SciPy, Matplotlib, pytest
