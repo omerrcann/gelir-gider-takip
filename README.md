@@ -1,65 +1,70 @@
 # Gelir Gider Takip
 
-Harcamaları ve gelirleri kaydeden, kategorilere ayıran ve bütçe limitlerine göre uyarı veren bir Streamlit uygulaması. Basit bir harcama defterinden farkı **istatistiksel analiz katmanı**:
+Kendi harcamalarımı takip etmek ve öğrendiğim istatistik yöntemlerini gerçek bir problem üzerinde denemek için yaptığım bir Streamlit uygulaması. Uygulamada gelir ve giderleri kaydedip kategorilere ayırabiliyor, bütçe limiti koyabiliyorsun. Ayrıca paranın nereye gittiğini grafiklerle görebiliyorsun.
 
-- bu ayın toplam giderini **tahmin aralığıyla** öngörür,
-- kendi kategorisine göre **olağandışı harcamaları** yakalar,
-- ay bitmeden **"bu hızla bütçeyi aşacaksın"** uyarısı verir.
+Basit bir harcama defterinin ötesine geçmek için üç küçük analiz ekledim:
+
+- Bu ayın toplam giderini geçmiş aylara bakarak tahmin etmek.
+- Kategorisine göre alışılmadık derecede yüksek harcamaları işaretlemek.
+- Ay bitmeden, harcama hızı bütçeyi aşacak gibi görünüyorsa uyarı vermek.
 
 ![Ana sayfa](docs/ana-sayfa.jpg)
 
-## Özellikler
+## Sayfalar
 
-| Sayfa | Ne yapar |
-|---|---|
-| **Ana Sayfa** | Aylık gelir, gider ve kalan tutar; geçen aya göre fark ve tasarruf oranı. Bütçe uyarıları, kategori dağılımı ve 12 aylık grafik |
-| **İşlem Ekle** | Gelir ya da gider kaydı, yeni kategori ekleme |
-| **İşlemler** | Tarih, tür, kategori ve metin filtresi. Satır seçip düzenleme ya da silme, CSV indirme |
-| **Bütçe** | Kategori başına aylık limit. İlerleme çubukları ve ay sonu tahmini |
-| **Raporlar** | Aylık özet, kategori analizi, gider tahmini, olağandışı harcamalar |
-| **Ekstre İçe Aktar** | Banka CSV ekstresini yükleme, otomatik kategori tahmini, yüklemeden önce önizleme ve düzeltme |
+- **Ana Sayfa:** Seçilen ayın geliri, gideri ve kalan tutarı. Bütçe uyarıları ve grafikler.
+- **İşlem Ekle:** Gelir ya da gider kaydı. İstersen yeni kategori de eklenebiliyor.
+- **İşlemler:** Bütün kayıtlar. Filtrelenebiliyor, düzenlenebiliyor, silinebiliyor ve CSV olarak indirilebiliyor.
+- **Bütçe:** Kategorilere aylık limit koyma ve bu ayın durumunu görme.
+- **Raporlar:** Aylık özet, kategori dağılımı, gider tahmini ve olağandışı harcamalar.
+- **Ekstre İçe Aktar:** Bankadan indirilen CSV ekstresini yükleme. Kategoriler açıklamaya bakılarak tahmin ediliyor, yüklemeden önce düzeltilebiliyor.
 
-İlk açılışta veritabanı boşsa **"Örnek veri yükle"** butonu çıkar. Bu buton 12 aylık gerçekçi bir veri seti üretir; uygulamayı kendi verini girmeden deneyebilirsin.
+Uygulamayı kendi verini girmeden denemek istersen, veritabanı boşken ana sayfada çıkan **"Örnek veri yükle"** butonu 12 aylık uydurma bir veri seti oluşturuyor.
 
-## İstatistiksel yöntemler
+## Analizler nasıl çalışıyor?
 
-### 1. Gider tahmini: OLS ve tahmin aralığı
-Son 12 tamamlanmış ayın toplam giderine doğrusal trend uydurulur ve devam eden ayın toplamı tahmin edilir. Aralık, ortalamanın güven aralığı değil, **tek bir yeni gözlem için tahmin aralığıdır**. Bu yüzden daha geniştir ve aylık dalgalanmayı da kapsar:
+### Gider tahmini
+Son 12 tamamlanmış ayın toplam giderine doğrusal bir trend uydurdum (en küçük kareler yöntemi, OLS). Bu trendle içinde bulunduğumuz ayın toplamını tahmin ediyorum.
+
+Tahminin yanında bir de aralık gösteriyorum. Burada ortalamanın güven aralığını değil, tek bir yeni ay için **tahmin aralığını** kullandım. Tahmin aralığı daha geniş çıkıyor ama aylar arasındaki doğal dalgalanmayı da hesaba kattığı için daha dürüst bir aralık veriyor:
 
 $$\hat{y}_0 \pm t_{n-2,\,0.975}\cdot s\cdot\sqrt{1 + \tfrac{1}{n} + \tfrac{(x_0-\bar{x})^2}{S_{xx}}}$$
 
-Devam eden ay eksik olduğu için modele dahil edilmez. 4 aydan az veri varsa trend yerine ortalama kullanılır.
+Devam eden ay henüz bitmediği için modele katılmıyor. 4 aydan az veri varsa trend yerine basit ortalama kullanılıyor.
 
 ![Tahmin](docs/tahmin.jpg)
 
-### 2. Olağandışı harcama tespiti: log ölçeğinde değiştirilmiş z-skoru
-Her harcama **kendi kategorisiyle** kıyaslanır. ₺900'lük bir market alışverişi olağan olabilir, ₺900'lük bir kahve olağan değildir.
-- Harcama tutarları sağa çarpık, yaklaşık log-normal dağılır. Skor bu yüzden `log(tutar)` üzerinden hesaplanır. Ham ölçekte normal ama yüksek alışverişler yanlışlıkla işaretleniyordu.
-- Ortalama ve standart sapma yerine **medyan ve MAD** kullanılır (Iglewicz & Hoaglin): `0.6745 · (x − medyan) / MAD > 3.5`. Tek bir büyük harcama, ortalamayı ve standart sapmayı şişirerek kendini gizleyemez.
+### Olağandışı harcamalar
+Her harcamayı kendi kategorisindeki diğer harcamalarla kıyaslıyorum. Çünkü ₺900'lük bir market alışverişi normal olabilirken ₺900'lük bir kahve pek normal değil.
+
+İlk denemede klasik z-skoru kullandım, ama çok sayıda sıradan harcama da işaretlendi. Bunun iki sebebi vardı:
+- Harcama tutarları sağa çarpık dağılıyor. Bunu düzeltmek için hesabı `log(tutar)` üzerinden yaptım.
+- Ortalama ve standart sapma, aykırı değerin kendisinden etkileniyor. Bunun yerine medyan ve MAD kullanan **değiştirilmiş z-skoruna** geçtim (Iglewicz & Hoaglin): `0.6745 · (x − medyan) / MAD > 3.5`.
+
+Bu iki değişiklikten sonra sonuçlar çok daha mantıklı hale geldi.
 
 ![Olağandışı harcamalar](docs/anomaliler.jpg)
 
-### 3. Bütçe uyarısı ve ay sonu tahmini
-`harcanan / geçen gün × ayın gün sayısı`. Bu tahmin yalnızca ay içinde **4 ya da daha fazla** işlemi olan kategorilere uygulanır. Aksi halde ayın 1'inde ödenen kira 30 katına çıkarılırdı. Durumlar:
-- 🔴 limit aşıldı
-- 🟠 limitin %80'i kullanıldı ya da tahmin limiti aşıyor
-- 🟢 sorun yok
+### Bütçe uyarısı
+Ay sonu tahmini için şu hesabı yapıyorum: şu ana kadar harcanan tutar, geçen gün sayısına bölünüp ayın gün sayısıyla çarpılıyor.
+
+Bu hesabı sadece ay içinde sık harcama yapılan kategorilere (4 ve üzeri işlem) uyguluyorum. Yoksa ayın 1'inde ödenen kira, ay boyunca her gün ödeniyormuş gibi hesaplanıyordu.
+
+Renklerin anlamı:
+- 🔴 Limit aşıldı.
+- 🟠 Limitin %80'i kullanıldı ya da bu hızla aşılacak gibi görünüyor.
+- 🟢 Sorun yok.
 
 ![Bütçe](docs/butce.jpg)
 
-## Teknik kararlar
+## Yol boyunca karşılaştığım bazı detaylar
 
-- **Para kuruş cinsinden INTEGER olarak saklanır.** Float ile `0.1 + 0.2 ≠ 0.3` olur ve binlerce işlemde hata birikir. Bunu doğrulayan bir test de var.
-- **Veritabanı kısıtları:** `CHECK (amount_kurus > 0)`, tür kontrolü, yabancı anahtarlar. Gelir kategorisine gider girilemez.
-- **Toplu ekleme atomiktir.** Ekstredeki tek bir satır geçersizse hiçbir satır eklenmez.
-- **Türkçe metin işleme:**
-  - `1.234,50` ve `1,234.50` sayı biçimleri ayrı ayrı tanınır.
-  - Tarihler gün önce (`31.12.2026`) okunur.
-  - Windows-1254 kodlu dosyalar açılabilir.
-  - `"KİRA".lower()` Python'da `"kira"` vermez (İ harfi noktalı i'ye dönüşür). Bu yüzden anahtar kelimeler ASCII'ye katlanarak, tam kelime eşleşmesiyle aranır. `şok` kelimesi `sokak` içinde eşleşmez.
-- **Katmanlar ayrıdır:** `db` SQL işlerini, `analytics` saf Pandas ve NumPy fonksiyonlarını, `views` arayüzü içerir. Analiz fonksiyonları veritabanına ve Streamlit'e bağımlı olmadığı için kolay test edilir.
+- **Kuruş hataları:** Tutarları ondalıklı sayı (float) olarak saklayınca kuruş hataları birikebiliyor (`0.1 + 0.2 ≠ 0.3`). Bu yüzden tutarları kuruş cinsinden tam sayı olarak saklıyorum.
+- **Türkçe büyük harfler:** Python'da `"KİRA".lower()` ifadesi `"kira"` sonucunu vermiyor. Banka ekstrelerindeki açıklamaları eşleştirirken bu yüzden Türkçe harfleri sadeleştirip öyle karşılaştırdım. Ayrıca kelimeleri tam kelime olarak arıyorum, böylece `şok` kelimesi `sokak` içinde yanlışlıkla eşleşmiyor.
+- **Sayı biçimleri:** Ekstrelerde `1.234,50` ve `1,234.50` gibi farklı sayı biçimleri, `;` ya da `,` ile ayrılmış sütunlar ve Windows-1254 kodlaması çıkabiliyor. İçe aktarma bunların hepsini tanımaya çalışıyor.
+- **Hatalı satırlar:** Ekstredeki bir satır hatalıysa hiçbir satır eklenmiyor. Böylece yarım kalmış bir içe aktarma olmuyor.
 
-## Kurulum
+## Çalıştırmak istersen
 
 ```bash
 python -m venv .venv
@@ -68,38 +73,36 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Veritabanı varsayılan olarak `data/finance.db` dosyasında tutulur. Farklı bir dosya için `FINANCE_DB` ortam değişkenini kullan. `data/` klasörü `.gitignore`'dadır; kişisel finans verin repoya girmez.
+Veriler `data/finance.db` dosyasında tutuluyor. Bu klasör `.gitignore`'da olduğu için kişisel veriler repoya girmiyor.
 
-## Testler
-
-```bash
-pytest
-```
-
-Toplam 54 test var:
-- CRUD işlemleri ve doğrulama kuralları
-- Kuruş hassasiyeti
-- Bütçe ve tahmin hesapları (bilinen doğrusal veride tam sonuç, gürültülü veride aralığın gerçek değeri kapsaması)
-- Anomali tespiti
-- Türkçe sayı, tarih ve kodlama çözümleme
-- Her sayfanın boş ve dolu veritabanıyla hatasız açılması (Streamlit `AppTest`)
+Testleri çalıştırmak için `pytest` yeterli. Veritabanı işlemleri, hesaplamalar, CSV okuma ve sayfaların açılıp açılmadığı test ediliyor.
 
 ## Proje yapısı
 
 ```
-app.py                 # giriş noktası ve sayfa gezintisi
+app.py                 # giriş noktası
 finance/
-├── db.py              # SQLite şeması ve CRUD
-├── analytics.py       # özetler, bütçe durumu, tahmin, anomali
-├── importer.py        # CSV ekstre okuma ve kategori tahmini
-├── charts.py          # Matplotlib grafikleri
-├── demo.py            # tekrarlanabilir örnek veri
-└── ui.py              # Streamlit yardımcıları
+├── db.py              # SQLite işlemleri
+├── analytics.py       # özetler, bütçe, tahmin, olağandışı harcamalar
+├── importer.py        # banka ekstresi okuma
+├── charts.py          # grafikler
+├── demo.py            # örnek veri
+└── ui.py              # ortak arayüz parçaları
 views/                 # sayfalar
-tests/                 # pytest
-examples/ornek_ekstre.csv
+tests/                 # testler
 ```
 
-## Teknolojiler
+## Bu projeden öğrendiklerim
 
-Python · Streamlit · SQLite · Pandas · NumPy · SciPy · Matplotlib · pytest
+- SQL ile CRUD işlemleri ve veritabanı kısıtları.
+- İstatistik derslerinde gördüğüm yöntemleri (regresyon, tahmin aralığı, robust istatistikler) gerçek bir uygulamada kullanmak.
+- Bir yöntemin her veride işe yaramadığını görmek. Anomali tespitinde ilk denemem iyi sonuç vermedi.
+- Streamlit ile çok sayfalı bir arayüz kurmak.
+
+## İleride eklemek istediklerim
+
+- Tekrarlayan ödemeleri (abonelikler, faturalar) otomatik tanımak.
+- Mevsimselliği de hesaba katan bir tahmin modeli.
+- Uygulamayı Streamlit Cloud'a yükleyip canlı demo eklemek.
+
+**Kullandıklarım:** Python, Streamlit, SQLite, Pandas, NumPy, SciPy, Matplotlib, pytest
