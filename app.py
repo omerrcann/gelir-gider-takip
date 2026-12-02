@@ -2,6 +2,8 @@
 
 import streamlit as st
 
+from finance.ui import is_demo, reset_demo
+
 st.set_page_config(page_title="Gelir Gider Takip", page_icon="💰", layout="wide")
 
 pages = [
@@ -12,5 +14,16 @@ pages = [
     st.Page("views/reports.py", title="Raporlar", icon=":material/insights:"),
     st.Page("views/import_csv.py", title="Ekstre İçe Aktar", icon=":material/upload_file:"),
 ]
+
+if is_demo():
+    with st.sidebar:
+        st.info(
+            "Bu bir **demo**. Gördüğün veriler uydurma. Ekleyip silebilirsin; değişiklikler sadece sana görünür "
+            "ve sekmeyi kapatınca silinir. Lütfen gerçek bilgilerini girme.",
+            icon="ℹ️",
+        )
+        if st.button("Örnek veriyi sıfırla", use_container_width=True):
+            reset_demo()
+            st.rerun()
 
 st.navigation(pages).run()

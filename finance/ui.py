@@ -13,9 +13,31 @@ from . import db
 MONTHS_TR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
 
 
+def is_demo() -> bool:
+    """Demo mode (used on the public deployment): every visitor gets a private,
+    in-memory database pre-filled with sample data. Nothing is shared or persisted."""
+    return os.environ.get("FINANCE_DEMO") == "1"
+
+
 @st.cache_resource
-def get_conn():
+def _shared_conn():
     return db.connect(os.environ.get("FINANCE_DB", "data/finance.db"))
+
+
+def get_conn():
+    if not is_demo():
+        return _shared_conn()
+    if "demo_conn" not in st.session_state:
+        from .demo import load_into
+
+        conn = db.connect(":memory:")
+        load_into(conn)
+        st.session_state.demo_conn = conn
+    return st.session_state.demo_conn
+
+
+def reset_demo() -> None:
+    st.session_state.pop("demo_conn", None)
 
 
 def transactions() -> pd.DataFrame:
@@ -33,9 +55,12 @@ def month_label(p: pd.Period) -> str:
 
 
 def month_picker(df: pd.DataFrame, key: str = "month") -> pd.Period:
-    current = pd.Period(date.today(), freq="M")
+    today = date.today()
+    current = pd.Period(today, freq="M")
     months = sorted(set(df["date"].dt.to_period("M")) | {current}, reverse=True) if not df.empty else [current]
-    return st.selectbox("Ay", months, format_func=month_label, key=key)
+    # In the demo, early in the month the current month is nearly empty; open on the last full month instead.
+    index = 1 if is_demo() and today.day < 15 and len(months) > 1 else 0
+    return st.selectbox("Ay", months, index=index, format_func=month_label, key=key)
 
 
 def empty_state() -> bool:

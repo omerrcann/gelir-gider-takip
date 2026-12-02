@@ -75,12 +75,15 @@ streamlit run app.py
 
 Veriler `data/finance.db` dosyasında tutuluyor. Bu klasör `.gitignore`'da olduğu için kişisel veriler repoya girmiyor.
 
+Canlı demo `streamlit_app.py` dosyasıyla çalışıyor. Bu dosya aynı uygulamayı **demo modunda** açıyor: her ziyaretçiye örnek verilerle dolu, sadece ona ait geçici bir veritabanı veriliyor. Sekme kapanınca her şey siliniyor. Böylece ziyaretçiler birbirinin girdiği verileri görmüyor. Kendi bilgisayarında `app.py` ile çalıştırınca da veriler kalıcı olarak saklanıyor.
+
 Testleri çalıştırmak için `pytest` yeterli. Veritabanı işlemleri, hesaplamalar, CSV okuma ve sayfaların açılıp açılmadığı test ediliyor.
 
 ## Proje yapısı
 
 ```
 app.py                 # giriş noktası
+streamlit_app.py       # canlı demo için giriş noktası (demo modu)
 finance/
 ├── db.py              # SQLite işlemleri
 ├── analytics.py       # özetler, bütçe, tahmin, olağandışı harcamalar
