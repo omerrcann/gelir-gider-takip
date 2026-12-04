@@ -99,13 +99,6 @@ views/                 # sayfalar
 tests/                 # testler
 ```
 
-## Bu projeden öğrendiklerim
-
-- SQL ile CRUD işlemleri ve veritabanı kısıtları.
-- İstatistik derslerinde gördüğüm yöntemleri (regresyon, tahmin aralığı, robust istatistikler) gerçek bir uygulamada kullanmak.
-- Bir yöntemin her veride işe yaramadığını görmek. Anomali tespitinde ilk denemem iyi sonuç vermedi.
-- Streamlit ile çok sayfalı bir arayüz kurmak.
-
 ## İleride eklemek istediklerim
 
 - Tekrarlayan ödemeleri (abonelikler, faturalar) otomatik tanımak.
